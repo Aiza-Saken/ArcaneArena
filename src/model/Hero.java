@@ -1,4 +1,4 @@
 package model;
-
-public class Hero {
+import interfaces.Levelable;
+public abstract class Hero extends Character implements Levelable {
 }
