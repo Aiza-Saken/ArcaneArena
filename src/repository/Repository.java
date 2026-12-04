@@ -1,4 +1,11 @@
 package repository;
 
-public class Repository {
+import java.util.List;
+import java.util.Optional;
+
+public interface Repository<T> {
+    void save(T entity);
+    Optional<T> findById(String id);
+    List<T> findAll();
+    boolean deleteById(String id);
 }
