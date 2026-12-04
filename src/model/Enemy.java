@@ -1,67 +1,25 @@
 package model;
 
-public abstract class Enemy {
-    private final String name;
-    private int hp;
-    private final int maxHp;
-    private final int attack;
-    private final int defense;
+public abstract class Enemy extends Character {
 
-    protected Enemy(String name, int hp, int attack, int defense) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Enemy name cannot be empty.");
-        }
-        if (hp <= 0 || attack < 0 || defense < 0) {
-            throw new IllegalArgumentException("Invalid enemy stats.");
-        }
+    protected Enemy(String name, int maxHp, int maxMana,
+                    int attackPower, int defense) {
 
-        this.name = name;
-        this.hp = hp;
-        this.maxHp = hp;
-        this.attack = attack;
-        this.defense = defense;
-    }
-
-    public void takeDamage(int damage) {
-        if (damage < 0) {
-            throw new IllegalArgumentException("Damage cannot be negative.");
-        }
-
-        int actualDamage = Math.max(0, damage - defense);
-        hp = Math.max(0, hp - actualDamage);
-    }
-
-    public boolean isAlive() {
-        return hp > 0;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public int getHp() {
-        return hp;
-    }
-
-    public int getMaxHp() {
-        return maxHp;
-    }
-
-    public int getAttack() {
-        return attack;
-    }
-
-    public int getDefense() {
-        return defense;
+        super(name, maxHp, maxMana, attackPower, defense);
     }
 
     public abstract String getType();
 
+    // Совместимость со старым кодом стратегий
+    public int getAttack() {
+        return getAttackPower();
+    }
+
     @Override
     public String toString() {
-        return getType() + " " + name +
-                " (HP: " + hp + "/" + maxHp +
-                ", Attack: " + attack +
-                ", Defense: " + defense + ")";
+        return getType() + " " + getName()
+                + " (HP: " + getHp() + "/" + getMaxHp()
+                + ", Attack: " + getAttackPower()
+                + ", Defense: " + getDefense() + ")";
     }
 }

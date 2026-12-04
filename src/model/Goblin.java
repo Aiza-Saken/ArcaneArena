@@ -3,7 +3,7 @@ package model;
 public class Goblin extends Enemy {
 
     public Goblin() {
-        super("Goblin", 60, 12, 3);
+        super("Goblin", 60, 0, 12, 3);
     }
 
     @Override

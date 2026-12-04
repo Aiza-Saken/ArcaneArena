@@ -3,7 +3,7 @@ package model;
 public class Skeleton extends Enemy {
 
     public Skeleton() {
-        super("Skeleton", 80, 15, 5);
+        super("Skeleton", 80, 0, 15, 5);
     }
 
     @Override
@@ -11,4 +11,3 @@ public class Skeleton extends Enemy {
         return "SKELETON";
     }
 }
-
