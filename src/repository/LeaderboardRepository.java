@@ -1,6 +1,8 @@
 package repository;
 
+
 import model.LeaderboardEntry;
+import util.Base64Codec;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +14,7 @@ import java.util.stream.Collectors;
 
 public class LeaderboardRepository {
     private final Path filePath;
-    private final InMemoryRepository<LeaderboardEntry> entries =
+    private final Repository<LeaderboardEntry> entries =
             new InMemoryRepository<>(LeaderboardEntry::getPlayerName);
 
     public LeaderboardRepository(Path filePath) {
@@ -20,7 +22,11 @@ public class LeaderboardRepository {
     }
 
     public void addEntry(LeaderboardEntry entry) {
-        entries.save(entry);
+        Objects.requireNonNull(entry, "Entry cannot be null.");
+        Optional<LeaderboardEntry> existing = entries.findById(entry.getPlayerName());
+        if (existing.isEmpty() || entry.getScore() > existing.get().getScore()) {
+            entries.save(entry);
+        }
     }
 
     public List<LeaderboardEntry> getAllEntries() {
@@ -51,8 +57,8 @@ public class LeaderboardRepository {
         lines.add("ARCANE_ARENA_LEADERBOARD_V1");
 
         for (LeaderboardEntry entry : entries.findAll()) {
-            lines.add(encode(entry.getPlayerName()) + "\t"
-                    + encode(entry.getHeroClass()) + "\t"
+            lines.add(Base64Codec.encode(entry.getPlayerName()) + "\t"
+                    + Base64Codec.encode(entry.getHeroClass()) + "\t"
                     + entry.getLevel() + "\t"
                     + entry.getExperience() + "\t"
                     + entry.getEnemiesDefeated() + "\t"
@@ -71,7 +77,7 @@ public class LeaderboardRepository {
             throw new IOException("Leaderboard file has an unsupported format.");
         }
 
-        InMemoryRepository<LeaderboardEntry> loaded =
+        Repository<LeaderboardEntry> loaded =
                 new InMemoryRepository<>(LeaderboardEntry::getPlayerName);
 
         try {
@@ -80,12 +86,11 @@ public class LeaderboardRepository {
                 String[] p = lines.get(i).split("\\t", -1);
                 if (p.length != 6) throw new IllegalArgumentException("Invalid row.");
 
-                loaded.save(new LeaderboardEntry(decode(p[0]), decode(p[1]),
+                loaded.save(new LeaderboardEntry(Base64Codec.decode(p[0]), Base64Codec.decode(p[1]),
                         Integer.parseInt(p[2]), Integer.parseInt(p[3]),
                         Integer.parseInt(p[4]), Integer.parseInt(p[5])));
             }
 
-            // Replace current contents only after the entire file was parsed successfully.
             for (LeaderboardEntry entry : entries.findAll()) {
                 entries.deleteById(entry.getPlayerName());
             }
@@ -95,13 +100,5 @@ public class LeaderboardRepository {
         } catch (RuntimeException exception) {
             throw new IOException("Leaderboard file is damaged.", exception);
         }
-    }
-
-    private static String encode(String value) {
-        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String decode(String value) {
-        return new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
     }
 }
