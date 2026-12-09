@@ -22,7 +22,16 @@ public class Potion extends Item {
         this.healthRestore = healthRestore;
         this.manaRestore = manaRestore;
     }
-
+    @Override
+    public void use(Hero hero) throws InvalidActionException {
+        boolean healsSomething = healthRestore > 0 && hero.getHp() < hero.getMaxHp();
+        boolean restoresMana = manaRestore > 0 && hero.getMana() < hero.getMaxMana();
+        if (!healsSomething && !restoresMana) {
+            throw new InvalidActionException("You are already full, the potion would be wasted.");
+        }
+        hero.restoreHp(healthRestore);
+        hero.restoreMana(manaRestore);
+    }
     @Override
     public boolean isConsumable() {
         return true;
