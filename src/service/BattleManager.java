@@ -1,65 +1,52 @@
 package service;
 
+import exception.InsufficientManaException;
 import exception.InvalidActionException;
 import interfaces.BattleStrategy;
 import model.Battle;
 import model.Enemy;
 import model.Hero;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Controls the turn order: after every player action the enemy answers.
+ * It does not print anything - printing is the job of the ui (GameMenu).
+ */
 public class BattleManager {
 
     private Battle currentBattle;
+    private int shownLogEntries;
 
-    public void startBattle(Hero hero, Enemy enemy,
-                            BattleStrategy strategy) {
-
-        if (hero == null || enemy == null || strategy == null) {
-            throw new IllegalArgumentException(
-                    "Hero, enemy and strategy cannot be null."
-            );
-        }
-
+    public void startBattle(Hero hero, Enemy enemy, BattleStrategy strategy) {
         currentBattle = new Battle(hero, enemy, strategy);
-
-        System.out.println("Battle has started!");
-        System.out.println("Hero: " + hero.getName());
-        System.out.println("Enemy: " + enemy.getName());
-        System.out.println("Strategy: " + strategy.getStrategyName());
+        shownLogEntries = 0;
     }
 
     public void playerTurn() throws InvalidActionException {
         checkBattle();
-
         currentBattle.playerAttack();
-
-        System.out.println("Player attacked!");
-
-        if (currentBattle.isFinished()) {
-            showResult();
-        }
+        enemyResponds();
     }
 
-    public void enemyTurn() throws InvalidActionException {
+    // If there is not enough mana, the exception goes up to the menu
+    // and the enemy does NOT attack (the turn is not lost).
+    public void useSpecialAbility() throws InvalidActionException, InsufficientManaException {
         checkBattle();
-
-        currentBattle.enemyTurn();
-
-        System.out.println("Enemy attacked!");
-
-        if (currentBattle.isFinished()) {
-            showResult();
-        }
-    }
-
-    public void useSpecialAbility() throws InvalidActionException {
-        checkBattle();
-
         currentBattle.playerSpecialAttack();
+        enemyResponds();
+    }
 
-        System.out.println("Special ability used!");
+    public void useItem(String itemId) throws InvalidActionException {
+        checkBattle();
+        currentBattle.playerUseItem(itemId);
+        enemyResponds();
+    }
 
-        if (currentBattle.isFinished()) {
-            showResult();
+    private void enemyResponds() throws InvalidActionException {
+        if (!currentBattle.isFinished()) {
+            currentBattle.enemyTurn();
         }
     }
 
@@ -77,16 +64,23 @@ public class BattleManager {
         }
     }
 
-    public void showResult() {
+    // Returns only the log lines that were not shown yet.
+    public List<String> pollNewLogEntries() {
         if (currentBattle == null) {
-            return;
+            return List.of();
         }
+        List<String> log = currentBattle.getBattleLog();
+        List<String> fresh = new ArrayList<>(log.subList(shownLogEntries, log.size()));
+        shownLogEntries = log.size();
+        return fresh;
+    }
 
-        if (currentBattle.isFinished()) {
-            System.out.println("Battle finished!");
-            System.out.println("Winner: "
-                    + currentBattle.getWinner());
-        }
+    public boolean isBattleFinished() {
+        return currentBattle != null && currentBattle.isFinished();
+    }
+
+    public boolean isHeroWinner() {
+        return currentBattle != null && currentBattle.isHeroWinner();
     }
 
     public Battle getCurrentBattle() {

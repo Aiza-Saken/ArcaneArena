@@ -1,5 +1,6 @@
 package model;
 
+import exception.InsufficientManaException;
 import exception.InvalidActionException;
 import interfaces.BattleStrategy;
 
@@ -8,10 +9,13 @@ import java.util.List;
 
 public class Battle {
 
-    private Hero hero;
-    private Enemy enemy;
-    private BattleStrategy strategy;
-    private List<String> battleLog;
+    // A normal attack restores a bit of mana, so abilities can be used again.
+    private static final int MANA_PER_ATTACK = 5;
+
+    private final Hero hero;
+    private final Enemy enemy;
+    private final BattleStrategy strategy;
+    private final List<String> battleLog;
 
     public Battle(Hero hero, Enemy enemy, BattleStrategy strategy) {
         if (hero == null || enemy == null || strategy == null) {
@@ -38,13 +42,15 @@ public class Battle {
         int previousHp = enemy.getHp();
         enemy.takeDamage(damage);
         int actualDamage = previousHp - enemy.getHp();
+        hero.restoreMana(MANA_PER_ATTACK);
 
         battleLog.add(hero.getName() + " attacks "
                 + enemy.getName() + " for "
-                + actualDamage + " damage.");
+                + actualDamage + " damage (+" + MANA_PER_ATTACK + " mana).");
+        logResultIfFinished();
     }
 
-    public void playerSpecialAttack() throws InvalidActionException {
+    public void playerSpecialAttack() throws InvalidActionException, InsufficientManaException {
         checkBattleStatus();
 
         int previousHp = enemy.getHp();
@@ -54,8 +60,22 @@ public class Battle {
         int actualDamage = previousHp - enemy.getHp();
 
         battleLog.add(hero.getName()
-                + " uses special ability for "
+                + " uses " + hero.getSpecialAbilityName() + " for "
                 + actualDamage + " damage.");
+        logResultIfFinished();
+    }
+
+    public void playerUseItem(String itemId) throws InvalidActionException {
+        checkBattleStatus();
+
+        String itemName = hero.getInventory().findById(itemId)
+                .map(Item::getName)
+                .orElse(itemId);
+
+        hero.useItem(itemId);
+
+        battleLog.add(hero.getName() + " uses " + itemName
+                + ". HP: " + hero.getHp() + ", mana: " + hero.getMana() + ".");
     }
 
     public void enemyTurn() throws InvalidActionException {
@@ -72,9 +92,14 @@ public class Battle {
 
         int actualDamage = previousHp - hero.getHp();
 
-        battleLog.add(enemy.getName() + " attacks "
-                + hero.getName() + " for "
-                + actualDamage + " damage.");
+        if (incomingDamage == 0) {
+            battleLog.add(enemy.getName() + " misses!");
+        } else {
+            battleLog.add(enemy.getName() + " attacks "
+                    + hero.getName() + " for "
+                    + actualDamage + " damage.");
+        }
+        logResultIfFinished();
     }
 
     private void checkBattleStatus() throws InvalidActionException {
@@ -85,8 +110,18 @@ public class Battle {
         }
     }
 
+    private void logResultIfFinished() {
+        if (isFinished()) {
+            battleLog.add("Battle finished! Winner: " + getWinner());
+        }
+    }
+
     public boolean isFinished() {
         return !hero.isAlive() || !enemy.isAlive();
+    }
+
+    public boolean isHeroWinner() {
+        return hero.isAlive() && !enemy.isAlive();
     }
 
     public String getWinner() {
