@@ -22,9 +22,7 @@ public class Inventory {
     public boolean removeItem(String itemId){
         if (itemId == null || itemId.isBlank()) return false;
 
-        Optional<Item> found = items.stream()
-                .filter(item -> item.getId().equals(itemId))
-                .findFirst();
+        Optional<Item> found = findById(itemId);
 
         if (found.isEmpty()) return false;
 
@@ -34,6 +32,21 @@ public class Inventory {
         typeCounts.computeIfPresent(item.getType(),
                 (type, count) -> count <= 1 ? null : count - 1);
         return true;
+    }
+
+    public Optional<Item> findById(String itemId) {
+        if (itemId == null) return Optional.empty();
+
+        return items.stream()
+                .filter(item -> item.getId().equals(itemId))
+                .findFirst();
+    }
+
+    public List<Item> getItemsSortedByValue() {
+        return items.stream()
+                .sorted(Comparator.comparingInt(Item::getValue).reversed()
+                        .thenComparing(Item::getName))
+                .collect(Collectors.toList());
     }
 
     public List<Item> findItemsByName(String name) {
