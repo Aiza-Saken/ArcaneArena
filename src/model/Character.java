@@ -89,6 +89,19 @@ public abstract class Character implements Attackable {
         }
         defense += amount;
     }
+    // Used only when a saved game is loaded.
+    protected void setCurrentHp(int hp) {
+        if (hp < 0 || hp > maxHp) {
+            throw new IllegalArgumentException("HP must be between 0 and " + maxHp + ".");
+        }
+        this.hp = hp;
+    }
+    protected void setCurrentMana(int mana) {
+        if (mana < 0 || mana > maxMana) {
+            throw new IllegalArgumentException("Mana must be between 0 and " + maxMana + ".");
+        }
+        this.mana = mana;
+    }
     public String getName() {
         return name;
     }
