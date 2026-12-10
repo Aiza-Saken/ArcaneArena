@@ -77,3 +77,10 @@ src/
 
 ## Screenshots
 
+![Main menu](screenshots/menu.png)
+![Battle and InsufficientManaException](screenshots/battle.png)
+![Defeat](screenshots/defeat.png)
+![Inventory](screenshots/inventory.png)
+![Victory and level up](screenshots/victory.png)
+![Mage battle](screenshots/mage.png)
+![Leaderboard and statistics](screenshots/leaderboard.png)
