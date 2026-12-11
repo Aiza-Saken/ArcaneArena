@@ -1,0 +1,450 @@
+@startuml
+!theme plain
+title ArcaneArena — Full UML class diagram (master, 2026-12-11)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+hide circle
+left to right direction
+package "app" {
+  class "Main" as app_Main {
+    + {static} main(args: String[]): void
+  }
+  class "GameMenu" as app_GameMenu {
+    - {static} MAX_NAME_LENGTH: int
+    - {static} LEADERBOARD_SIZE: int
+    - scanner: Scanner
+    - gameService: GameService
+    - enemyTypes: List<Supplier<Enemy>>
+    - strategies: List<BattleStrategy>
+    - hero: Hero
+    --
+    + GameMenu(gameService: GameService)
+    + start(): void
+    - showMainMenu(): boolean
+    - showGameMenu(): boolean
+    - newGame(): void
+    - loadGame(): void
+    - saveGame(): void
+    - fight(): void
+    - finishBattle(manager: BattleManager, enemy: Enemy): void
+    - choosePotion(): Optional<Potion>
+    - printLog(manager: BattleManager): void
+    - rest(): void
+    - inventoryMenu(): void
+    - useItemFromInventory(inventory: Inventory): void
+    - printItems(items: List<Item>): void
+    - showLeaderboard(): void
+    - showStatistics(): void
+    - loadLeaderboard(): void
+    - saveLeaderboard(): void
+    - readInt(prompt: String, min: int, max: int): int
+    - readName(prompt: String): String
+  }
+}
+package "exception" {
+  class "InsufficientManaException" as exception_InsufficientManaException {
+    + InsufficientManaException(message: String)
+  }
+  class "InvalidActionException" as exception_InvalidActionException {
+    + InvalidActionException(message: String)
+  }
+}
+package "interfaces" {
+  interface "Attackable" as interfaces_Attackable {
+    + attack(): int
+    + takeDamage(rawDamage: int): void
+    + isAlive(): boolean
+  }
+  interface "BattleStrategy" as interfaces_BattleStrategy {
+    + calculateAttackDamage(baseDamage: int): int
+    + calculateReceivedDamage(incomingDamage: int): int
+    + getStrategyName(): String
+  }
+  interface "Levelable" as interfaces_Levelable {
+    + gainXp(amount: int): void
+    + levelUp(): void
+  }
+}
+package "model" {
+  abstract class "Character" as model_Character {
+    - name: String
+    - hp: int
+    - maxHp: int
+    - mana: int
+    - maxMana: int
+    - attackPower: int
+    - defense: int
+    --
+    # Character(name: String, maxHp: int, maxMana: int, attackPower: int, defense: int)
+    + attack(): int
+    + takeDamage(rawDamage: int): void
+    + isAlive(): boolean
+    + useMana(amount: int): boolean
+    + restoreHp(amount: int): void
+    + restoreMana(amount: int): void
+    + increaseMaxHp(amount: int): void
+    + increaseMaxMana(amount: int): void
+    + increaseAttackPower(amount: int): void
+    + increaseDefense(amount: int): void
+    # setCurrentHp(hp: int): void
+    # setCurrentMana(mana: int): void
+    + getName(): String
+    + getHp(): int
+    + getMaxHp(): int
+    + getMana(): int
+    + getMaxMana(): int
+    + getAttackPower(): int
+    + getDefense(): int
+  }
+  abstract class "Hero" as model_Hero {
+    - level: int
+    - xp: int
+    - xpToNextLevel: int
+    - enemiesDefeated: int
+    - inventory: Inventory {readOnly}
+    - equippedWeapon: Weapon
+    --
+    # Hero(name: String, maxHp: int, maxMana: int, attackPower: int, defense: int)
+    + {abstract} useSpecialAbility(target: Character): void
+    + {abstract} getSpecialAbilityName(): String
+    + {abstract} getSpecialAbilityCost(): int
+    # spendMana(amount: int): void
+    + attack(): int
+    + useItem(itemId: String): void
+    + equipWeapon(weapon: Weapon): void
+    + gainXp(amount: int): void
+    + levelUp(): void
+    + addDefeatedEnemy(): void
+    + restoreState(level: int, xp: int, hp: int, mana: int, enemiesDefeated: int): void
+    + getHeroClass(): String
+    + getLevel(): int
+    + getXp(): int
+    + getXpToNextLevel(): int
+    + getEnemiesDefeated(): int
+    + getInventory(): Inventory
+    + getEquippedWeapon(): Optional<Weapon>
+    + toString(): String
+  }
+  abstract class "Enemy" as model_Enemy {
+    # {static} RANDOM: Random
+    --
+    # Enemy(name: String, maxHp: int, maxMana: int, attackPower: int, defense: int)
+    + {abstract} getType(): String
+    + {abstract} getXpReward(): int
+    + toString(): String
+  }
+  class "Warrior" as model_Warrior {
+    - {static} MANA_COST: int
+    --
+    + Warrior(name: String)
+    + useSpecialAbility(target: Character): void
+    + getSpecialAbilityName(): String
+    + getSpecialAbilityCost(): int
+  }
+  class "Mage" as model_Mage {
+    - {static} MANA_COST: int
+    --
+    + Mage(name: String)
+    + useSpecialAbility(target: Character): void
+    + getSpecialAbilityName(): String
+    + getSpecialAbilityCost(): int
+  }
+  class "Archer" as model_Archer {
+    - {static} MANA_COST: int
+    --
+    + Archer(name: String)
+    + useSpecialAbility(target: Character): void
+    + getSpecialAbilityName(): String
+    + getSpecialAbilityCost(): int
+  }
+  class "Goblin" as model_Goblin {
+    - {static} MISS_CHANCE_PERCENT: int
+    --
+    + Goblin()
+    + attack(): int
+    + getType(): String
+    + getXpReward(): int
+  }
+  class "Skeleton" as model_Skeleton {
+    - {static} BONE_THROW_BONUS: int
+    - attackCounter: int
+    --
+    + Skeleton()
+    + attack(): int
+    + getType(): String
+    + getXpReward(): int
+  }
+  class "Boss" as model_Boss {
+    - {static} CRITICAL_CHANCE_PERCENT: int
+    --
+    + Boss()
+    + attack(): int
+    + getType(): String
+    + getXpReward(): int
+  }
+  class "HeroFactory" as model_HeroFactory {
+    - {static} CREATORS: Map<String, Function<String, Hero>>
+    --
+    - HeroFactory()
+    + {static} create(heroClass: String, name: String): Hero
+    + {static} getAvailableClasses(): List<String>
+  }
+  class "Battle" as model_Battle {
+    - {static} MANA_PER_ATTACK: int
+    - hero: Hero {readOnly}
+    - enemy: Enemy {readOnly}
+    - strategy: BattleStrategy {readOnly}
+    - battleLog: List<String> {readOnly}
+    --
+    + Battle(hero: Hero, enemy: Enemy, strategy: BattleStrategy)
+    + playerAttack(): void
+    + playerSpecialAttack(): void
+    + playerUseItem(itemId: String): void
+    + enemyTurn(): void
+    - checkBattleStatus(): void
+    - logResultIfFinished(): void
+    + isFinished(): boolean
+    + isHeroWinner(): boolean
+    + getWinner(): String
+    + getBattleLog(): List<String>
+    + getHero(): Hero
+    + getEnemy(): Enemy
+    + getStrategy(): BattleStrategy
+  }
+  abstract class "Item" as model_Item {
+    - id: String {readOnly}
+    - name: String {readOnly}
+    - description: String {readOnly}
+    - value: int {readOnly}
+    --
+    # Item(id: String, name: String, description: String, value: int)
+    + {abstract} getType(): String
+    + {abstract} use(hero: Hero): void
+    + {abstract} isConsumable(): boolean
+    + {abstract} toSaveLine(): String
+    + getId(): String
+    + getName(): String
+    + getDescription(): String
+    + getValue(): int
+    + equals(object: Object): boolean
+    + hashCode(): int
+    + toString(): String
+  }
+  class "Weapon" as model_Weapon {
+    + {static} TYPE: String
+    - damageBonus: int {readOnly}
+    - weaponType: String {readOnly}
+    --
+    + Weapon(id: String, name: String, description: String, value: int, damageBonus: int, weaponType: String)
+    + use(hero: Hero): void
+    + isConsumable(): boolean
+    + toSaveLine(): String
+    + getType(): String
+    + getDamageBonus(): int
+    + getWeaponType(): String
+    + toString(): String
+  }
+  class "Potion" as model_Potion {
+    + {static} TYPE: String
+    - healthRestore: int {readOnly}
+    - manaRestore: int {readOnly}
+    --
+    + Potion(id: String, name: String, description: String, value: int, healthRestore: int, manaRestore: int)
+    + use(hero: Hero): void
+    + isConsumable(): boolean
+    + toSaveLine(): String
+    + getType(): String
+    + getHealthRestore(): int
+    + getManaRestore(): int
+    + toString(): String
+  }
+  class "Inventory" as model_Inventory {
+    - items: List<Item> {readOnly}
+    - itemIds: Set<String> {readOnly}
+    - typeCounts: Map<String, Integer> {readOnly}
+    --
+    + addItem(item: Item): boolean
+    + removeItem(itemId: String): boolean
+    + findById(itemId: String): Optional<Item>
+    + getItemsSortedByValue(): List<Item>
+    + findItemsByName(name: String): List<Item>
+    + getItemsByType(type: String): List<Item>
+    + getItems(): List<Item>
+    + getTypeCounts(): Map<String, Integer>
+    + getItemCount(): int
+    + getTotalValue(): int
+    + isEmpty(): boolean
+  }
+  class "LeaderboardEntry" as model_LeaderboardEntry {
+    + {static} BY_LEVEL: Comparator<LeaderboardEntry>
+    - playerName: String {readOnly}
+    - heroClass: String {readOnly}
+    - level: int {readOnly}
+    - experience: int {readOnly}
+    - enemiesDefeated: int {readOnly}
+    - score: int {readOnly}
+    --
+    + LeaderboardEntry(playerName: String, heroClass: String, level: int, experience: int, enemiesDefeated: int, score: int)
+    + getPlayerName(): String
+    + getHeroClass(): String
+    + getLevel(): int
+    + getExperience(): int
+    + getEnemiesDefeated(): int
+    + getScore(): int
+    + compareTo(other: LeaderboardEntry): int
+    + toString(): String
+  }
+}
+package "repository" {
+  interface "Repository<T>" as repository_Repository {
+    + save(entity: T): void
+    + findById(id: String): Optional<T>
+    + findAll(): List<T>
+    + deleteById(id: String): boolean
+  }
+  class "InMemoryRepository<T>" as repository_InMemoryRepository {
+    - storage: Map<String, T> {readOnly}
+    - idExtractor: Function<T, String> {readOnly}
+    --
+    + InMemoryRepository(idExtractor: Function<T, String>)
+    + save(entity: T): void
+    + findById(id: String): Optional<T>
+    + findAll(): List<T>
+    + deleteById(id: String): boolean
+    + size(): int
+  }
+  class "GameRepository" as repository_GameRepository {
+    - {static} HEADER: String
+    - {static} NO_WEAPON: String
+    - savePath: Path {readOnly}
+    --
+    + GameRepository(savePath: Path)
+    + saveGame(hero: Hero): void
+    + loadGame(): Optional<Hero>
+    - parseItem(line: String): Item
+  }
+  class "LeaderboardRepository" as repository_LeaderboardRepository {
+    - filePath: Path {readOnly}
+    - entries: Repository<LeaderboardEntry> {readOnly}
+    --
+    + LeaderboardRepository(filePath: Path)
+    + addEntry(entry: LeaderboardEntry): void
+    + getAllEntries(): List<LeaderboardEntry>
+    + getTopPlayers(limit: int): List<LeaderboardEntry>
+    + getPlayersByMinimumLevel(minimumLevel: int): List<LeaderboardEntry>
+    + saveToFile(): void
+    + loadFromFile(): void
+  }
+}
+package "service" {
+  class "AggressiveStrategy" as service_AggressiveStrategy {
+    + calculateAttackDamage(baseDamage: int): int
+    + calculateReceivedDamage(incomingDamage: int): int
+    + getStrategyName(): String
+  }
+  class "DefensiveStrategy" as service_DefensiveStrategy {
+    + calculateAttackDamage(baseDamage: int): int
+    + calculateReceivedDamage(incomingDamage: int): int
+    + getStrategyName(): String
+  }
+  class "BattleManager" as service_BattleManager {
+    - currentBattle: Battle
+    - shownLogEntries: int
+    --
+    + startBattle(hero: Hero, enemy: Enemy, strategy: BattleStrategy): void
+    + playerTurn(): void
+    + useSpecialAbility(): void
+    + useItem(itemId: String): void
+    - enemyResponds(): void
+    - checkBattle(): void
+    + pollNewLogEntries(): List<String>
+    + isBattleFinished(): boolean
+    + isHeroWinner(): boolean
+    + getCurrentBattle(): Battle
+  }
+  class "GameService" as service_GameService {
+    - {static} POTION_DROP_CHANCE_PERCENT: int
+    - {static} RANDOM: Random
+    - gameRepository: GameRepository {readOnly}
+    - leaderboardRepository: LeaderboardRepository {readOnly}
+    --
+    + GameService(gameRepository: GameRepository, leaderboardRepository: LeaderboardRepository)
+    + createHero(heroClass: String, name: String): Hero
+    + saveProgress(hero: Hero): void
+    + loadProgress(): Optional<Hero>
+    + rewardVictory(hero: Hero, enemy: Enemy): List<String>
+    - createLeaderboardEntry(hero: Hero): LeaderboardEntry
+    + calculateScore(hero: Hero): int
+    - createHealthPotion(): Potion
+    - newItemId(): String
+    + saveLeaderboard(): void
+    + loadLeaderboard(): void
+    + getTopPlayers(limit: int): List<LeaderboardEntry>
+    + getPotions(inventory: Inventory): List<Potion>
+    + getSortedItemNames(inventory: Inventory): List<String>
+    + calculateTotalDefeatedEnemies(): int
+    + calculateAverageLevel(): double
+    + countPlayersByHeroClass(): Map<String, Long>
+    + findBestPlayer(): Optional<LeaderboardEntry>
+  }
+}
+package "util" {
+  class "Base64Codec" as util_Base64Codec {
+    - Base64Codec()
+    + {static} encode(value: String): String
+    + {static} decode(value: String): String
+  }
+}
+class "Exception" as java_Exception <<Java>>
+interfaces_Attackable <|.. model_Character
+interfaces_Levelable <|.. model_Hero
+interfaces_BattleStrategy <|.. service_AggressiveStrategy
+interfaces_BattleStrategy <|.. service_DefensiveStrategy
+repository_Repository <|.. repository_InMemoryRepository
+model_Character <|-- model_Hero
+model_Character <|-- model_Enemy
+model_Hero <|-- model_Warrior
+model_Hero <|-- model_Mage
+model_Hero <|-- model_Archer
+model_Enemy <|-- model_Goblin
+model_Enemy <|-- model_Skeleton
+model_Enemy <|-- model_Boss
+model_Item <|-- model_Potion
+model_Item <|-- model_Weapon
+java_Exception <|-- exception_InsufficientManaException
+java_Exception <|-- exception_InvalidActionException
+model_Hero "1" *-- "1" model_Inventory
+model_Inventory "1" o-- "0..*" model_Item
+model_Hero --> model_Weapon : 0..1 equipped
+model_Battle --> model_Hero : 1
+model_Battle --> model_Enemy : 1
+model_Battle --> interfaces_BattleStrategy : 1
+service_BattleManager "1" *-- "0..1" model_Battle
+service_GameService --> repository_GameRepository : 1
+service_GameService --> repository_LeaderboardRepository : 1
+repository_LeaderboardRepository --> repository_Repository : 1
+app_GameMenu --> service_GameService : 1
+app_GameMenu --> model_Hero : 0..1
+app_GameMenu --> interfaces_BattleStrategy : 0..*
+model_Item ..> model_Hero : use(hero)
+model_HeroFactory ..> model_Hero : create
+repository_GameRepository ..> model_Hero : save/load
+repository_GameRepository ..> model_HeroFactory : create
+repository_GameRepository ..> model_Item : parse
+repository_LeaderboardRepository ..> model_LeaderboardEntry : store
+service_GameService ..> model_Hero : manage
+service_GameService ..> model_Enemy : reward
+service_GameService ..> model_LeaderboardEntry : score
+app_GameMenu ..> service_BattleManager : battle
+app_GameMenu ..> model_HeroFactory : hero types
+app_Main ..> app_GameMenu : start
+app_Main ..> service_GameService : wire
+app_Main ..> repository_GameRepository : wire
+app_Main ..> repository_LeaderboardRepository : wire
+model_Weapon ..> util_Base64Codec : encode
+model_Potion ..> util_Base64Codec : encode
+repository_GameRepository ..> util_Base64Codec : encode/decode
+repository_LeaderboardRepository ..> util_Base64Codec : encode/decode
+@enduml
